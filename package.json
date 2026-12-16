@@ -1,0 +1,29 @@
+{
+  "name": "labelqa",
+  "version": "0.1.0",
+  "description": "Zero-upload real-time audio & transcript QA Chrome Extension (MV3) for web data annotation platforms.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:bench": "vitest run tests/unit/bench.test.ts",
+    "test:e2e": "playwright test",
+    "icons": "node scripts/generate-icons.mjs",
+    "fixtures:audio": "node scripts/generate-fixtures-wav.mjs",
+    "package": "node scripts/package-release.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/chrome": "^0.0.312",
+    "@types/node": "^22.13.0",
+    "esbuild": "^0.25.0",
+    "fast-check": "^3.23.2",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.9"
+  }
+}

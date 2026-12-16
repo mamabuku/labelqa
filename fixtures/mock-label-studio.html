@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Label Studio — ASR Audio QA Project #42</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3eb;
+      --text: #1f2430;
+      --muted: #647084;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .lsf-topbar {
+      height: 52px;
+      background: #131722;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 28px;
+      padding: 0 20px;
+      border-bottom: 1px solid #262d3d;
+    }
+    .lsf-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .lsf-brand-badge {
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .lsf-task-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lsf-task-tab {
+      background: #1f2636;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lsf-task-tab:hover { background: #2c354b; color: #fff; }
+    .lsf-task-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .lsf-main-view {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 20px;
+    }
+    .lsf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .lsf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lsf-task-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .lsf-task-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #bfdbfe;
+    }
+    .lsf-task-title {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .lsf-audio {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+      color: #e2e8f0;
+    }
+    .lsf-waveform-wrap {
+      position: relative;
+      height: 112px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #111827;
+      border: 1px solid #1e293b;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    #lsf-waveform {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .lsf-audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .lsf-play-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lsf-play-btn:hover { background: var(--accent-hover); }
+    .lsf-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .lsf-rate-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #1e293b;
+      color: #38bdf8;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    #lsf-audio-el {
+      width: 100%;
+      height: 36px;
+      margin-top: 10px;
+      accent-color: var(--accent);
+    }
+    .lsf-section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+    .lsf-textarea {
+      width: 100%;
+      min-height: 118px;
+      padding: 12px 14px;
+      font-size: 15px;
+      line-height: 1.6;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      resize: vertical;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    .lsf-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+    .lsf-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .lsf-btn-group {
+      display: flex;
+      gap: 8px;
+    }
+    .lsf-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lsf-btn:hover { background: #f8fafc; }
+    .lsf-submit-btn {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+    .lsf-submit-btn:hover { background: #059669; }
+    .lsf-reject-btn {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+    .lsf-reject-btn:hover { background: #fee2e2; }
+    .lsf-sidebar h3 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .lsf-info-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+    .lsf-info-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .lsf-log {
+      margin-top: 14px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #475569;
+      min-height: 84px;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="lsf-topbar">
+    <div class="lsf-brand">
+      <span class="lsf-brand-badge">LS</span>
+      <span>Label Studio — Mandarin ASR QA Batch #2026-04</span>
+    </div>
+    <nav class="lsf-task-nav" aria-label="Task Switcher">
+      <button type="button" class="lsf-task-tab active" data-task-index="0" data-testid="switch-task-1">
+        Task #1001 · 正常样本
+      </button>
+      <button type="button" class="lsf-task-tab" data-task-index="1" data-testid="switch-task-2">
+        Task #1002 · 静音+漏标
+      </button>
+      <button type="button" class="lsf-task-tab" data-task-index="2" data-testid="switch-task-3">
+        Task #1003 · 爆音+脏字符
+      </button>
+    </nav>
+  </header>
+
+  <main class="lsf-main-view" data-testid="lsf-main-view">
+    <section class="lsf-card lsf-editor">
+      <div class="lsf-header">
+        <div class="lsf-task-meta">
+          <span class="lsf-task-id" id="lsf-task-id" data-testid="lsf-task-id">Task #1001</span>
+          <span class="lsf-task-title" id="lsf-task-desc">普通话客服正常录音</span>
+        </div>
+        <span class="lsf-task-title" id="lsf-decode-status">Decoding...</span>
+      </div>
+
+      <div class="lsf-audio">
+        <div class="lsf-waveform-wrap" id="lsf-waveform-wrap">
+          <canvas id="lsf-waveform" width="760" height="112"></canvas>
+        </div>
+        <div class="lsf-audio-controls">
+          <button type="button" class="lsf-play-btn" id="lsf-play-btn" data-testid="lsf-play-btn">▶ Play</button>
+          <span class="lsf-time" id="lsf-time-display">00:00.0 / 00:00.0</span>
+          <span class="lsf-rate-badge" id="lsf-rate-display" data-testid="lsf-rate-display">1.00x</span>
+        </div>
+        <audio id="lsf-audio-el" controls preload="auto"></audio>
+      </div>
+
+      <div class="lsf-richtext">
+        <div class="lsf-section-label">
+          <label for="lsf-transcript">Transcription (转写文本)</label>
+          <span id="lsf-char-count">0 chars</span>
+        </div>
+        <textarea
+          id="lsf-transcript"
+          name="transcription"
+          class="lsf-textarea"
+          data-testid="lsf-transcript"
+          placeholder="在此输入或校对语音转写文本..."
+        ></textarea>
+      </div>
+
+      <div class="lsf-controls">
+        <div class="lsf-btn-group">
+          <button type="button" class="lsf-btn lsf-skip-btn" data-testid="lsf-skip-btn" aria-label="Skip">Skip 跳过</button>
+          <button type="button" class="lsf-btn lsf-reject-btn" data-testid="lsf-reject-btn" aria-label="Reject">Reject 打回</button>
+        </div>
+        <div class="lsf-btn-group">
+          <button type="button" class="lsf-btn lsf-next-btn" data-testid="lsf-next-btn" aria-label="Next">Next 下一题</button>
+          <button type="button" class="lsf-btn lsf-submit-btn" data-testid="lsf-submit-btn" aria-label="Submit">Submit 提交</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lsf-card lsf-sidebar">
+      <h3>Task Metadata</h3>
+      <ul class="lsf-info-list">
+        <li><span>Project</span><strong>ASR-ZH-CN</strong></li>
+        <li><span>Sample Rate</span><strong id="meta-sr">16000 Hz</strong></li>
+        <li><span>Audio File</span><strong id="meta-file">normal.wav</strong></li>
+        <li><span>Duration</span><strong id="meta-dur">--</strong></li>
+      </ul>
+      <h3 style="margin-top: 18px;">Action Log</h3>
+      <div class="lsf-log" id="lsf-action-log" data-testid="lsf-action-log">Ready.</div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const TASKS = [
+        {
+          id: '1001',
+          label: 'Task #1001',
+          desc: '普通话客服正常录音',
+          audioUrl: '/audio/normal.wav',
+          fileName: 'normal.wav',
+          transcript: '您好，今天天气非常晴朗，适合出门散步。',
+        },
+        {
+          id: '1002',
+          label: 'Task #1002',
+          desc: '静音占比过高且漏标转写',
+          audioUrl: '/audio/silent.wav',
+          fileName: 'silent.wav',
+          transcript: '',
+        },
+        {
+          id: '1003',
+          label: 'Task #1003',
+          desc: '严重爆音削波且含非法管道符',
+          audioUrl: '/audio/clipped.wav',
+          fileName: 'clipped.wav',
+          transcript: '请问订单编号 2026 | 客户反馈"音频爆音",需要重新质检',
+        },
+      ];
+
+      const taskIdEl = document.getElementById('lsf-task-id');
+      const taskDescEl = document.getElementById('lsf-task-desc');
+      const decodeStatusEl = document.getElementById('lsf-decode-status');
+      const audioEl = document.getElementById('lsf-audio-el');
+      const playBtn = document.getElementById('lsf-play-btn');
+      const timeEl = document.getElementById('lsf-time-display');
+      const rateEl = document.getElementById('lsf-rate-display');
+      const canvas = document.getElementById('lsf-waveform');
+      const ctx2d = canvas.getContext('2d');
+      const textarea = document.getElementById('lsf-transcript');
+      const charCountEl = document.getElementById('lsf-char-count');
+      const metaSrEl = document.getElementById('meta-sr');
+      const metaFileEl = document.getElementById('meta-file');
+      const metaDurEl = document.getElementById('meta-dur');
+      const logEl = document.getElementById('lsf-action-log');
+      const tabBtns = Array.from(document.querySelectorAll('.lsf-task-tab'));
+
+      let audioCtx = null;
+      let currentIndex = 0;
+      let currentBuffer = null;
+      let loadToken = 0;
+
+      const state = {
+        currentTaskId: TASKS[0].id,
+        decodeCount: 0,
+        playCount: 0,
+        submitted: [],
+        rejected: [],
+        skipped: [],
+        errors: [],
+      };
+      window.__mockLS = state;
+
+      function appendLog(msg) {
+        const ts = new Date().toISOString().slice(11, 19);
+        logEl.textContent = `[${ts}] ${msg}\n` + logEl.textContent;
+      }
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '00:00.0';
+        const m = Math.floor(sec / 60);
+        const s = (sec % 60).toFixed(1).padStart(4, '0');
+        return `${String(m).padStart(2, '0')}:${s}`;
+      }
+
+      function drawWaveform(buffer, progress = 0) {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx2d.clearRect(0, 0, w, h);
+        ctx2d.fillStyle = '#111827';
+        ctx2d.fillRect(0, 0, w, h);
+
+        // Center baseline
+        ctx2d.strokeStyle = '#1e293b';
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, h / 2);
+        ctx2d.lineTo(w, h / 2);
+        ctx2d.stroke();
+
+        if (!buffer) return;
+        const data = buffer.getChannelData(0);
+        const step = Math.max(1, Math.floor(data.length / w));
+        const mid = h / 2;
+
+        for (let x = 0; x < w; x++) {
+          let min = 1;
+          let max = -1;
+          const start = x * step;
+          const end = Math.min(data.length, start + step);
+          for (let i = start; i < end; i++) {
+            const v = data[i];
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+          const isClipped = Math.abs(min) >= 0.995 || Math.abs(max) >= 0.995;
+          const played = x / w <= progress;
+          ctx2d.fillStyle = isClipped ? '#ef4444' : played ? '#38bdf8' : '#64748b';
+          const yTop = mid - max * (mid - 8);
+          const yBot = mid - min * (mid - 8);
+          ctx2d.fillRect(x, yTop, 1, Math.max(1, yBot - yTop));
+        }
+
+        // Playhead line
+        const px = Math.round(progress * w);
+        ctx2d.strokeStyle = '#f8fafc';
+        ctx2d.lineWidth = 1.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(px, 0);
+        ctx2d.lineTo(px, h);
+        ctx2d.stroke();
+      }
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        return audioCtx;
+      }
+
+      async function loadTask(index) {
+        const myToken = ++loadToken;
+        currentIndex = ((index % TASKS.length) + TASKS.length) % TASKS.length;
+        const task = TASKS[currentIndex];
+        state.currentTaskId = task.id;
+
+        // SPA URL update without page reload
+        try {
+          const nextUrl = `${location.pathname}?task=${task.id}`;
+          window.history.pushState({ taskId: task.id }, '', nextUrl);
+        } catch {}
+
+        tabBtns.forEach((btn, idx) => btn.classList.toggle('active', idx === currentIndex));
+        taskIdEl.textContent = task.label;
+        taskDescEl.textContent = task.desc;
+        metaFileEl.textContent = task.fileName;
+        decodeStatusEl.textContent = 'Decoding...';
+
+        // Update transcript textarea and dispatch input event so listeners catch SPA change
+        textarea.value = task.transcript;
+        charCountEl.textContent = `${task.transcript.length} chars`;
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+        // Pause and load native <audio>
+        audioEl.pause();
+        audioEl.src = task.audioUrl;
+        audioEl.load();
+        playBtn.textContent = '▶ Play';
+
+        try {
+          const resp = await fetch(task.audioUrl);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const arrayBuf = await resp.arrayBuffer();
+          const ac = getAudioContext();
+          const decoded = await ac.decodeAudioData(arrayBuf.slice(0));
+          if (myToken !== loadToken) return;
+          currentBuffer = decoded;
+          state.decodeCount++;
+          metaSrEl.textContent = `${decoded.sampleRate} Hz`;
+          metaDurEl.textContent = `${decoded.duration.toFixed(2)}s`;
+          decodeStatusEl.textContent = `Decoded (${decoded.duration.toFixed(2)}s)`;
+          timeEl.textContent = `00:00.0 / ${formatTime(decoded.duration)}`;
+          drawWaveform(decoded, 0);
+          appendLog(`Loaded ${task.label} (${task.fileName})`);
+        } catch (err) {
+          state.errors.push(String(err));
+          decodeStatusEl.textContent = 'Decode Error';
+          appendLog(`Decode failed: ${err}`);
+        }
+      }
+
+      // Expose helper for deterministic SPA task switching & re-decoding
+      window.__mockLS.loadTask = loadTask;
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.taskIndex);
+          loadTask(idx);
+        });
+      });
+
+      playBtn.addEventListener('click', async () => {
+        try {
+          if (audioEl.paused) {
+            if (audioCtx && audioCtx.state === 'suspended') {
+              await audioCtx.resume().catch(() => {});
+            }
+            await audioEl.play();
+          } else {
+            audioEl.pause();
+          }
+        } catch (err) {
+          state.errors.push(String(err));
+          appendLog(`Play error: ${err}`);
+        }
+      });
+
+      audioEl.addEventListener('play', () => {
+        state.playCount++;
+        playBtn.textContent = '⏸ Pause';
+      });
+      audioEl.addEventListener('pause', () => {
+        playBtn.textContent = '▶ Play';
+      });
+      audioEl.addEventListener('ratechange', () => {
+        rateEl.textContent = `${audioEl.playbackRate.toFixed(2)}x`;
+      });
+      audioEl.addEventListener('timeupdate', () => {
+        const dur = audioEl.duration || (currentBuffer ? currentBuffer.duration : 0);
+        timeEl.textContent = `${formatTime(audioEl.currentTime)} / ${formatTime(dur)}`;
+        if (currentBuffer && dur > 0) {
+          drawWaveform(currentBuffer, Math.min(1, audioEl.currentTime / dur));
+        }
+      });
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          audioEl.currentTime = ratio * audioEl.duration;
+        }
+      });
+
+      textarea.addEventListener('input', () => {
+        charCountEl.textContent = `${textarea.value.length} chars`;
+      });
+
+      document.querySelector('.lsf-submit-btn').addEventListener('click', () => {
+        state.submitted.push(state.currentTaskId);
+        appendLog(`Submitted Task #${state.currentTaskId}`);
+      });
+      document.querySelector('.lsf-reject-btn').addEventListener('click', () => {
+        state.rejected.push(state.currentTaskId);
+        appendLog(`Rejected Task #${state.currentTaskId}`);
+      });
+      document.querySelector('.lsf-skip-btn').addEventListener('click', () => {
+        state.skipped.push(state.currentTaskId);
+        appendLog(`Skipped Task #${state.currentTaskId}`);
+      });
+      document.querySelector('.lsf-next-btn').addEventListener('click', () => {
+        loadTask(currentIndex + 1);
+      });
+
+      // Boot initial task
+      const initialTaskParam = new URLSearchParams(location.search).get('task');
+      const initialIdx = TASKS.findIndex((t) => t.id === initialTaskParam);
+      loadTask(initialIdx >= 0 ? initialIdx : 0);
+    })();
+  </script>
+</body>
+</html>

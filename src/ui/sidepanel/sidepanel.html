@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LabelQA — Audio &amp; Transcript QA</title>
+    <link rel="stylesheet" href="./sidepanel.css" />
+    <script src="./sidepanel.js" defer></script>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <!-- Top Industrial Header -->
+      <header class="header">
+        <div class="header-row">
+          <div class="brand">
+            <span class="brand-dot" id="live-dot" aria-hidden="true"></span>
+            <span class="brand-title">LabelQA</span>
+            <span class="badge-local" data-i18n="localOnly">LOCAL</span>
+          </div>
+          <div class="header-actions">
+            <button
+              type="button"
+              id="btn-locale-toggle"
+              class="btn-ghost btn-xs"
+              title="Switch Language"
+            >
+              EN
+            </button>
+          </div>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="LabelQA Sections">
+          <button
+            type="button"
+            id="tab-current"
+            class="tab is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-current"
+            data-tab="current"
+          >
+            <span data-i18n="tabCurrent">当前质检</span>
+          </button>
+          <button
+            type="button"
+            id="tab-history"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-history"
+            data-tab="history"
+          >
+            <span data-i18n="tabHistory">历史流水</span>
+            <span id="history-count-badge" class="pill">0</span>
+          </button>
+          <button
+            type="button"
+            id="tab-settings"
+            class="tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-settings"
+            data-tab="settings"
+          >
+            <span data-i18n="tabSettings">设置</span>
+          </button>
+        </nav>
+      </header>
+
+      <main class="main">
+        <!-- TAB 1: CURRENT QA -->
+        <section id="panel-current" class="panel is-active" role="tabpanel" aria-labelledby="tab-current">
+          <div id="current-empty" class="empty-card">
+            <div class="empty-icon" aria-hidden="true">◉</div>
+            <p class="empty-title" data-i18n="emptyCurrentTitle">暂无质检样本</p>
+            <p class="empty-desc" data-i18n="emptyCurrentDesc">
+              在标注平台点击扩展图标激活浮层，加载或切换音频后将自动呈现本地实时声学与转写体检。
+            </p>
+          </div>
+
+          <div id="current-content" class="stack is-hidden">
+            <!-- Hero Status Card -->
+            <div id="status-banner" class="card status-banner status-ok">
+              <div class="status-top">
+                <div class="status-badge-wrap">
+                  <span id="status-badge" class="status-badge">PASS</span>
+                  <span id="status-subtitle" class="status-subtitle">质检通过</span>
+                </div>
+                <span id="current-timestamp" class="mono muted text-xs">--:--:--</span>
+              </div>
+              <div class="status-meta">
+                <span class="meta-chip">
+                  <span class="muted" data-i18n="taskLabel">任务</span>
+                  <strong id="current-task-id" class="mono">--</strong>
+                </span>
+                <span class="meta-chip">
+                  <span class="muted" data-i18n="hostLabel">平台</span>
+                  <strong id="current-hostname" class="mono">--</strong>
+                </span>
+              </div>
+              <div id="current-issues-list" class="issue-tags"></div>
+            </div>
+
+            <!-- Audio Metrics Grid -->
+            <div class="section-head">
+              <span data-i18n="audioMetricsTitle">声学指标</span>
+              <span id="audio-sample-rate" class="mono muted text-xs">-- Hz</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricSilence">静音占比</div>
+                <div id="metric-silence" class="kpi-value mono">--%</div>
+                <div class="progress-track">
+                  <div id="metric-silence-bar" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricSpeech">有效语音 / 总时长</div>
+                <div id="metric-speech" class="kpi-value mono">-- / --s</div>
+                <div id="metric-speech-sub" class="kpi-sub mono muted">--</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricEdges">首 / 尾静音</div>
+                <div id="metric-edges" class="kpi-value mono">-- / --s</div>
+                <div id="metric-edges-sub" class="kpi-sub muted">--</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricPeak">峰值 / 均方根</div>
+                <div id="metric-peak" class="kpi-value mono">-- dB</div>
+                <div id="metric-rms" class="kpi-sub mono muted">RMS -- dB</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricClipping">削波率</div>
+                <div id="metric-clipping" class="kpi-value mono">--%</div>
+                <div id="metric-clipped-samples" class="kpi-sub mono muted">0 samples</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label" data-i18n="metricLatency">DSP 耗时</div>
+                <div id="metric-latency" class="kpi-value mono">-- ms</div>
+                <div id="metric-samples" class="kpi-sub mono muted">0 pts</div>
+              </div>
+            </div>
+
+            <!-- Text Lint Card -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="textLintTitle">转写语速与脏字符</span>
+                <span id="metric-speech-rate" class="mono badge-rate">-- /s</span>
+              </div>
+              <div id="metric-text-counts" class="text-xs muted mono mb-8">--</div>
+              <div id="dirty-chars-list" class="dirty-list"></div>
+              <div class="transcript-box" id="current-transcript"></div>
+            </div>
+
+            <!-- Reject Reason Card -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="rejectReasonTitle">标准化打回理由</span>
+                <button type="button" id="btn-copy-reject" class="btn-primary btn-sm" data-i18n="copyReject">
+                  一键复制
+                </button>
+              </div>
+              <div id="current-reject-reason" class="reject-box mono"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: HISTORY -->
+        <section id="panel-history" class="panel" role="tabpanel" aria-labelledby="tab-history">
+          <div class="stats-strip">
+            <div class="stat-tile">
+              <div class="stat-label" data-i18n="statTotal">总审数</div>
+              <div id="stat-total" class="stat-value mono">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label" data-i18n="statAnomalyRate">异常率</div>
+              <div id="stat-anomaly-rate" class="stat-value mono">0.0%</div>
+            </div>
+            <div class="stat-tile stat-error">
+              <div class="stat-label">Error</div>
+              <div id="stat-error-count" class="stat-value mono">0</div>
+            </div>
+            <div class="stat-tile stat-warn">
+              <div class="stat-label">Warn</div>
+              <div id="stat-warn-count" class="stat-value mono">0</div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <select id="filter-severity" class="select" aria-label="Filter by severity">
+              <option value="all" data-i18n="filterAllStatus">全部状态</option>
+              <option value="error">Error</option>
+              <option value="warn">Warn</option>
+              <option value="ok">OK</option>
+            </select>
+            <select id="filter-hostname" class="select" aria-label="Filter by hostname">
+              <option value="all" data-i18n="filterAllDomains">全部域名</option>
+            </select>
+          </div>
+
+          <div class="export-bar">
+            <button type="button" id="btn-export-csv" class="btn-primary btn-sm" data-i18n="exportCsv">
+              导出 CSV
+            </button>
+            <button type="button" id="btn-export-jsonl" class="btn-secondary btn-sm" data-i18n="exportJsonl">
+              导出 JSONL
+            </button>
+            <button type="button" id="btn-export-md" class="btn-secondary btn-sm" data-i18n="exportMd">
+              导出摘要
+            </button>
+            <button type="button" id="btn-clear-history" class="btn-danger btn-sm ml-auto" data-i18n="clearHistory">
+              清空
+            </button>
+          </div>
+
+          <div id="history-empty" class="empty-card">
+            <p class="empty-title" data-i18n="emptyHistoryTitle">暂无历史流水</p>
+            <p class="empty-desc" data-i18n="emptyHistoryDesc">
+              每次质检结果均保存在本机 IndexedDB，不上传任何服务器。
+            </p>
+          </div>
+
+          <div id="history-list" class="history-list" role="list"></div>
+        </section>
+
+        <!-- TAB 3: SETTINGS -->
+        <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings">
+          <div class="stack">
+            <!-- Language -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="settingsLangTitle">界面语言 / Language</span>
+                <select id="setting-locale" class="select select-compact" aria-label="Language">
+                  <option value="zh">简体中文</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Thresholds -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="settingsThresholdTitle">声学与语速阈值</span>
+                <button type="button" id="btn-reset-thresholds" class="btn-ghost btn-xs" data-i18n="resetDefaults">
+                  恢复默认
+                </button>
+              </div>
+              <div class="form-grid">
+                <label class="field">
+                  <span data-i18n="lblVad">VAD 阈值 (dBFS)</span>
+                  <input type="number" step="1" id="threshold-vadThresholdDbfs" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblLowPeak">低音量告警 (dBFS)</span>
+                  <input type="number" step="1" id="threshold-lowPeakWarnDbfs" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblSilenceWarn">静音告警 (%)</span>
+                  <input type="number" step="1" min="0" max="100" id="threshold-silenceWarnRatio" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblSilenceError">静音打回 (%)</span>
+                  <input type="number" step="1" min="0" max="100" id="threshold-silenceErrorRatio" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblLeadSilence">首部静音上限 (s)</span>
+                  <input type="number" step="0.1" min="0" id="threshold-maxLeadingSilenceSec" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblTrailSilence">尾部静音上限 (s)</span>
+                  <input type="number" step="0.1" min="0" id="threshold-maxTrailingSilenceSec" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblMinDur">最短时长 (s)</span>
+                  <input type="number" step="0.1" min="0" id="threshold-minDurationSec" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblClipWarn">削波告警 (%)</span>
+                  <input type="number" step="0.05" min="0" max="100" id="threshold-clippingWarnRatio" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblClipError">削波打回 (%)</span>
+                  <input type="number" step="0.1" min="0" max="100" id="threshold-clippingErrorRatio" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblCjkMin">中文漏标语速 (字/s)</span>
+                  <input type="number" step="0.1" min="0" id="threshold-minCjkSpeechRate" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblCjkMax">中文过快语速 (字/s)</span>
+                  <input type="number" step="0.5" min="0" id="threshold-maxCjkSpeechRate" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblEnMin">英文漏标语速 (词/s)</span>
+                  <input type="number" step="0.1" min="0" id="threshold-minEnSpeechRate" />
+                </label>
+                <label class="field">
+                  <span data-i18n="lblEnMax">英文过快语速 (词/s)</span>
+                  <input type="number" step="0.5" min="0" id="threshold-maxEnSpeechRate" />
+                </label>
+              </div>
+              <div class="card-footer">
+                <button type="button" id="btn-save-settings" class="btn-primary btn-full" data-i18n="saveSettings">
+                  保存阈值设置
+                </button>
+              </div>
+            </div>
+
+            <!-- Enabled Domains -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="settingsDomainsTitle">域名自动激活</span>
+              </div>
+              <p class="text-xs muted mb-8" data-i18n="settingsDomainsHint">
+                默认仅在点击扩展图标时注入（activeTab）。开启以下域名并授予主机权限后，打开页面自动激活。
+              </p>
+              <div class="input-row mb-8">
+                <input
+                  type="text"
+                  id="input-add-domain"
+                  class="text-input"
+                  placeholder="example.labelstudio.local"
+                />
+                <button type="button" id="btn-add-domain" class="btn-secondary btn-sm" data-i18n="addDomain">
+                  添加
+                </button>
+              </div>
+              <div id="domain-list" class="list-stack"></div>
+            </div>
+
+            <!-- Bound Buttons -->
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title" data-i18n="settingsBindingsTitle">已绑定平台按钮</span>
+              </div>
+              <p class="text-xs muted mb-8" data-i18n="settingsBindingsHint">
+                通过悬浮胶囊「点选绑定」记录的提交 / 下一题 / 跳过 / 打回按钮选择器，按域名隔离存储。
+              </p>
+              <div id="bindings-list" class="list-stack"></div>
+            </div>
+
+            <!-- Restrained About Section -->
+            <footer id="about-section" class="about-card">
+              <div class="about-top">
+                <span class="mono text-xs">LabelQA v0.1.0 · Apache-2.0</span>
+                <span class="text-xs muted" data-i18n="aboutZeroUpload">零上传 · 纯本地 DSP</span>
+              </div>
+              <p class="about-note">
+                <span data-i18n="aboutAttribution">由标匠开源维护。需要规模化中文/方言人工精标与双盲质检团队？</span>
+                <a
+                  id="biaojiang-link"
+                  class="about-link"
+                  href="https://biaojiangdata.com/for-clients.html?utm_source=labelqa&utm_medium=ext"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-i18n="aboutLinkText"
+                >
+                  访问标匠官网 ↗
+                </a>
+              </p>
+            </footer>
+          </div>
+        </section>
+      </main>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
